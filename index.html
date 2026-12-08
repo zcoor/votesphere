@@ -1,1 +1,138 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VoteSphere | صوت العالم</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ font-family:Arial,sans-serif;
+ background:#f3f6fb;
+ color:#17233b;
+}
+header{
+ background:#142b50;
+ color:white;
+ text-align:center;
+ padding:28px 15px;
+}
+header h1{margin:0;font-size:32px}
+header p{color:#cbd8eb}
+main{
+ max-width:650px;
+ margin:25px auto;
+ padding:15px;
+}
+.panel{
+ background:white;
+ padding:22px;
+ border-radius:16px;
+ box-shadow:0 4px 18px #142b5010;
+ margin-bottom:18px;
+}
+label{display:block;margin-bottom:10px;font-weight:bold}
+select{
+ width:100%;
+ padding:13px;
+ border:1px solid #ccd5e2;
+ border-radius:9px;
+ font-size:16px;
+ background:white;
+}
+.question{
+ font-size:22px;
+ font-weight:bold;
+ line-height:1.6;
+ margin:15px 0 22px;
+}
+.vote{
+ width:100%;
+ padding:16px;
+ border:0;
+ border-radius:10px;
+ margin:7px 0;
+ font-size:17px;
+ font-weight:bold;
+ cursor:pointer;
+ background:#e9f0fc;
+ color:#17345e;
+}
+.vote:hover{background:#d8e6fa}
+.result{margin-top:20px;display:none}
+.bar{
+ height:13px;
+ background:#e7edf5;
+ border-radius:20px;
+ overflow:hidden;
+ margin:8px 0 15px;
+}
+.fill{height:100%;background:#2878d0;width:0}
+.note{font-size:12px;color:#718096;line-height:1.7}
+footer{text-align:center;color:#8290a3;padding:25px}
+</style>
+</head>
+<body>
+<header>
+ <h1>VoteSphere</h1>
+ <p>صوتك جزء من رأي العالم</p>
+</header>
 
+<main>
+ <section class="panel">
+  <label for="country">اختر الدولة</label>
+  <select id="country">
+   <option value="العراق">العراق</option>
+   <option value="السعودية">السعودية</option>
+   <option value="مصر">مصر</option>
+   <option value="الأردن">الأردن</option>
+   <option value="الإمارات">الإمارات</option>
+   <option value="الكويت">الكويت</option>
+   <option value="المغرب">المغرب</option>
+   <option value="الجزائر">الجزائر</option>
+   <option value="تونس">تونس</option>
+   <option value="أخرى">دولة أخرى</option>
+  </select>
+ </section>
+
+ <section class="panel">
+  <div class="note">سؤال اليوم — نموذج تجريبي</div>
+  <div class="question">هل تفضل العمل من المنزل أم من المكتب؟</div>
+  <button class="vote" onclick="vote(0)">العمل من المنزل</button>
+  <button class="vote" onclick="vote(1)">العمل من المكتب</button>
+
+  <div class="result" id="result">
+   <h3>نتائج التصويت التجريبية</h3>
+   <div>العمل من المنزل: <span id="p0">0%</span></div>
+   <div class="bar"><div class="fill" id="b0"></div></div>
+   <div>العمل من المكتب: <span id="p1">0%</span></div>
+   <div class="bar"><div class="fill" id="b1"></div></div>
+  </div>
+  <p class="note">هذه واجهة تجريبية. التصويت والنتائج هنا محلية على جهازك وليست إحصاءات عالمية حقيقية.</p>
+ </section>
+
+ <section class="panel">
+  <h3>🌍 العالم</h3>
+  <p>قريباً: مقارنة آراء المشاركين بين الدول وعرض النتائج العالمية.</p>
+ </section>
+</main>
+
+<footer>VoteSphere © 2026</footer>
+
+<script>
+let votes=[0,0];
+function vote(choice){
+ votes[choice]++;
+ let total=votes[0]+votes[1];
+ let a=Math.round(votes[0]/total*100);
+ let b=100-a;
+ document.getElementById("p0").textContent=a+"%";
+ document.getElementById("p1").textContent=b+"%";
+ document.getElementById("b0").style.width=a+"%";
+ document.getElementById("b1").style.width=b+"%";
+ document.getElementById("result").style.display="block";
+}
+</script>
+</body>
+</html>
