@@ -62,7 +62,7 @@ select{
  transition:0.2s;
 }
 .vote:hover:not(:disabled){background:#d8e6fa}
-.vote:disabled{opacity:0.65;cursor:not-allowed}
+.vote:disabled{opacity:0.75;cursor:not-allowed}
 .result{margin-top:20px;display:none}
 .bar{
  height:13px;
@@ -81,6 +81,7 @@ select{
  padding:10px 0;
  border-bottom:1px solid #edf2f7;
  font-size:15px;
+ gap:10px;
 }
 .world-row:last-child{border-bottom:0}
 footer{text-align:center;color:#8290a3;padding:25px}
@@ -97,15 +98,6 @@ footer{text-align:center;color:#8290a3;padding:25px}
   <label for="country">اختر الدولة</label>
   <select id="country" onchange="onCountryChange()">
    <option value="IQ">العراق</option>
-   <option value="SA">السعودية</option>
-   <option value="EG">مصر</option>
-   <option value="JO">الأردن</option>
-   <option value="AE">الإمارات</option>
-   <option value="KW">الكويت</option>
-   <option value="MA">المغرب</option>
-   <option value="DZ">الجزائر</option>
-   <option value="TN">تونس</option>
-   <option value="OTHER">دولة أخرى</option>
   </select>
  </section>
 
@@ -141,13 +133,15 @@ let currentOptions = [];
 let countriesMap = {
   IQ: "العراق", SA: "السعودية", EG: "مصر", JO: "الأردن",
   AE: "الإمارات", KW: "الكويت", MA: "المغرب", DZ: "الجزائر",
-  TN: "تونس", OTHER: "دولة أخرى"
+  TN: "تونس", OT: "دولة أخرى"
 };
 
 function getVoterToken() {
   let token = localStorage.getItem("vs_voter_token");
   if (!token) {
-    token = crypto.randomUUID();
+    token = (crypto && crypto.randomUUID)
+      ? crypto.randomUUID()
+      : Date.now() + "-" + Math.random().toString(36).slice(2);
     localStorage.setItem("vs_voter_token", token);
   }
   return token;
@@ -159,16 +153,21 @@ function showError(msg) {
   box.style.display = "block";
 }
 
+function hideError() {
+  document.getElementById("errorBox").style.display = "none";
+}
+
 async function loadCountries() {
   const { data } = await db
     .from("countries")
     .select("code, name_ar")
     .eq("is_active", true);
 
+  const select = document.getElementById("country");
+  const saved = localStorage.getItem("vs_country");
+  select.innerHTML = "";
+
   if (data && data.length > 0) {
-    const select = document.getElementById("country");
-    const saved = localStorage.getItem("vs_country");
-    select.innerHTML = "";
     countriesMap = {};
     data.forEach(c => {
       countriesMap[c.code] = c.name_ar || c.code;
@@ -177,11 +176,16 @@ async function loadCountries() {
       opt.textContent = c.name_ar || c.code;
       select.appendChild(opt);
     });
-    if (saved && countriesMap[saved]) select.value = saved;
   } else {
-    const saved = localStorage.getItem("vs_country");
-    if (saved) document.getElementById("country").value = saved;
+    Object.keys(countriesMap).forEach(code => {
+      const opt = document.createElement("option");
+      opt.value = code;
+      opt.textContent = countriesMap[code];
+      select.appendChild(opt);
+    });
   }
+
+  if (saved && countriesMap[saved]) select.value = saved;
 }
 
 async function loadPoll() {
@@ -198,7 +202,7 @@ async function loadPoll() {
 
   if (!polls || polls.length === 0) {
     document.getElementById("pollStatus").textContent = "لا يوجد سؤال منشور حالياً";
-    document.getElementById("questionText").textContent = "لم يتم إضافة أي سؤال في جدول polls بعد.";
+    document.getElementById("questionText").textContent = "لم يتم إضافة أي سؤال بعد.";
     return;
   }
 
@@ -213,7 +217,7 @@ async function loadPoll() {
     .order("position", { ascending: true });
 
   if (optErr || !options || options.length === 0) {
-    showError("السؤال موجود لكن لا توجد خيارات له في جدول poll_options.");
+    showError("لا توجد خيارات لهذا السؤال.");
     return;
   }
 
@@ -233,20 +237,24 @@ function renderOptions() {
     btn.textContent = opt.label;
     if (votedOption) {
       btn.disabled = true;
-      if (votedOption === opt.id) btn.style.background = "#cfe2ff";
+      if (votedOption === opt.id) {
+        btn.style.background = "#2878d0";
+        btn.style.color = "white";
+      }
     }
     btn.onclick = () => submitVote(opt.id);
     container.appendChild(btn);
   });
 
   if (votedOption) {
-    document.getElementById("voteNote").textContent = "تم تسجيل صوتك مسبقاً لهذا السؤال.";
+    document.getElementById("voteNote").textContent = "تم تسجيل صوتك بنجاح.";
     document.getElementById("result").style.display = "block";
   }
 }
 
 async function submitVote(optionId) {
   if (!currentPoll) return;
+  hideError();
   const votedKey = "vs_voted_" + currentPoll.id;
   if (localStorage.getItem(votedKey)) return;
 
@@ -264,6 +272,13 @@ async function submitVote(optionId) {
   });
 
   if (error) {
+    if (error.code === "23505") {
+      localStorage.setItem(votedKey, optionId);
+      renderOptions();
+      document.getElementById("result").style.display = "block";
+      await loadResults();
+      return;
+    }
     buttons.forEach(b => b.disabled = false);
     showError("تعذر تسجيل الصوت: " + error.message);
     return;
@@ -285,20 +300,18 @@ async function loadResults() {
   if (error || !votes) return;
 
   const selectedCountry = document.getElementById("country").value;
+  const countryName = countriesMap[selectedCountry] || selectedCountry;
   const countryVotes = votes.filter(v => v.country_code === selectedCountry);
-  const targetVotes = countryVotes.length > 0 ? countryVotes : votes;
-  const isCountryScope = countryVotes.length > 0;
 
-  document.getElementById("resultTitle").textContent = isCountryScope
-    ? `نتائج التصويت في ${countriesMap[selectedCountry] || selectedCountry} (${countryVotes.length} صوت)`
-    : `النتائج العالمية الإجمالية (${votes.length} صوت)`;
+  document.getElementById("resultTitle").textContent =
+    `نتائج التصويت في ${countryName} (${countryVotes.length} صوت)`;
 
   const resContainer = document.getElementById("resultsContainer");
   resContainer.innerHTML = "";
 
-  const total = targetVotes.length;
+  const total = countryVotes.length;
   currentOptions.forEach(opt => {
-    const count = targetVotes.filter(v => v.option_id === opt.id).length;
+    const count = countryVotes.filter(v => v.option_id === opt.id).length;
     const pct = total > 0 ? Math.round((count / total) * 100) : 0;
 
     resContainer.innerHTML += `
@@ -319,7 +332,7 @@ function renderWorldStats(votes) {
 
   const byCountry = {};
   votes.forEach(v => {
-    const code = v.country_code || "OTHER";
+    const code = v.country_code || "OT";
     if (!byCountry[code]) byCountry[code] = [];
     byCountry[code].push(v);
   });
@@ -356,5 +369,5 @@ function onCountryChange() {
 })();
 </script>
 </body>
-    </html>
-    
+</html>
+
