@@ -1,1 +1,2182 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VoteSphere | صوت العالم</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root {
+  --primary: #142b50;
+  --accent: #2878d0;
+  --bg: #f3f6fb;
+  --card: #ffffff;
+  --text: #17233b;
+  --muted: #64748b;
+  --border: #e2e8f0;
+  --radius: 16px;
+  --btn-bg: #e9f0fc;
+  --btn-text: #17345e;
+}
 
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  transition: background 0.25s ease, color 0.25s ease;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+header {
+  background: var(--primary);
+  color: #ffffff;
+  text-align: center;
+  padding: 28px 16px 24px;
+  position: relative;
+  transition: background 0.25s ease;
+}
+
+.header-top-bar {
+  max-width: 760px;
+  margin: 0 auto 8px;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+}
+
+.admin-trigger-btn {
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: background 0.2s;
+}
+
+.admin-trigger-btn:hover {
+  background: rgba(255, 255, 255, 0.24);
+}
+
+header h1 {
+  margin: 0;
+  font-size: 32px;
+  letter-spacing: -0.3px;
+}
+
+header p {
+  color: rgba(255, 255, 255, 0.82);
+  margin: 8px 0 0;
+  font-size: 15px;
+}
+
+.social-bar {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.social-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 600;
+  transition: transform 0.15s, background 0.2s;
+}
+
+.social-link:hover {
+  background: rgba(255, 255, 255, 0.25);
+  transform: translateY(-1px);
+}
+
+main {
+  width: 100%;
+  max-width: 700px;
+  margin: 24px auto;
+  padding: 0 15px;
+  flex: 1;
+}
+
+.panel {
+  background: var(--card);
+  padding: 22px;
+  border-radius: var(--radius);
+  box-shadow: 0 4px 18px rgba(20, 43, 80, 0.07);
+  border: 1px solid var(--border);
+  margin-bottom: 18px;
+  transition: background 0.25s, border-radius 0.25s, border-color 0.25s;
+}
+
+label.field-label {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: 700;
+  font-size: 14px;
+}
+
+select, input[type="text"], input[type="url"], input[type="password"], textarea {
+  width: 100%;
+  padding: 11px 13px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 15px;
+  font-family: inherit;
+  background: var(--card);
+  color: var(--text);
+}
+
+select:focus, input:focus, textarea:focus {
+  outline: 2px solid var(--accent);
+  border-color: transparent;
+}
+
+.poll-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  background: var(--btn-bg);
+  color: var(--accent);
+}
+
+.badge.closed {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.question {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.6;
+  margin: 14px 0 20px;
+}
+
+.vote {
+  width: 100%;
+  padding: 15px 16px;
+  border: 1px solid transparent;
+  border-radius: calc(var(--radius) * 0.65);
+  margin: 7px 0;
+  font-size: 16px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  background: var(--btn-bg);
+  color: var(--btn-text);
+  transition: 0.2s;
+  text-align: right;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.vote:hover:not(:disabled) {
+  filter: brightness(0.95);
+  transform: translateY(-1px);
+}
+
+.vote:disabled {
+  opacity: 0.82;
+  cursor: not-allowed;
+}
+
+.vote.selected {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.result {
+  margin-top: 20px;
+  display: none;
+}
+
+.bar {
+  height: 13px;
+  background: var(--border);
+  border-radius: 20px;
+  overflow: hidden;
+  margin: 8px 0 15px;
+}
+
+.fill {
+  height: 100%;
+  background: var(--accent);
+  width: 0;
+  transition: width 0.4s ease;
+}
+
+.note {
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.7;
+}
+
+.error {
+  color: #b91c1c;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  padding: 12px;
+  border-radius: 10px;
+  font-size: 14px;
+  display: none;
+  margin-top: 10px;
+}
+
+.world-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 15px;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.world-row:last-child { border-bottom: 0; }
+
+/* Ad Banner */
+.ad-slot {
+  display: none;
+  margin-bottom: 18px;
+}
+
+.ad-card {
+  background: var(--card);
+  border: 1px dashed var(--accent);
+  border-radius: var(--radius);
+  padding: 16px 20px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.04);
+}
+
+.ad-tag {
+  position: absolute;
+  top: 10px;
+  left: 12px;
+  font-size: 11px;
+  background: var(--border);
+  color: var(--muted);
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.ad-image {
+  max-width: 100%;
+  max-height: 220px;
+  object-fit: cover;
+  border-radius: 10px;
+  display: block;
+}
+
+.ad-cta {
+  display: inline-block;
+  align-self: flex-start;
+  background: var(--accent);
+  color: #ffffff;
+  text-decoration: none;
+  padding: 8px 16px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+footer {
+  text-align: center;
+  color: var(--muted);
+  padding: 22px 16px;
+  font-size: 14px;
+  border-top: 1px solid var(--border);
+  background: var(--card);
+  margin-top: auto;
+}
+
+.footer-social {
+  margin-top: 10px;
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.footer-social a {
+  color: var(--accent);
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* Admin Modal & Dashboard */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.65);
+  backdrop-filter: blur(4px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 12px;
+}
+
+.modal-backdrop.open {
+  display: flex;
+}
+
+.admin-modal {
+  background: #ffffff;
+  color: #1e293b;
+  width: 100%;
+  max-width: 900px;
+  max-height: 92vh;
+  border-radius: 18px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.admin-header {
+  background: #0f172a;
+  color: #ffffff;
+  padding: 16px 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.admin-header h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.icon-btn {
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  border: 0;
+  border-radius: 8px;
+  padding: 7px 12px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.icon-btn:hover { background: rgba(255, 255, 255, 0.22); }
+
+.admin-tabs {
+  display: flex;
+  gap: 6px;
+  padding: 10px 16px;
+  background: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+  overflow-x: auto;
+}
+
+.tab-btn {
+  border: 0;
+  background: transparent;
+  color: #475569;
+  padding: 9px 14px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.tab-btn.active {
+  background: #2878d0;
+  color: #ffffff;
+}
+
+.admin-body {
+  padding: 20px;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.form-group {
+  margin-bottom: 14px;
+}
+
+.form-group label {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 6px;
+  color: #334155;
+}
+
+.color-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.color-row input[type="color"] {
+  width: 48px;
+  height: 38px;
+  padding: 2px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  cursor: pointer;
+  background: #fff;
+}
+
+.preset-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.preset-chip {
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #1e293b;
+  padding: 7px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.preset-chip:hover { border-color: #2878d0; }
+
+.preset-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.btn {
+  border: 0;
+  border-radius: 10px;
+  padding: 10px 16px;
+  font-size: 14px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.btn-primary { background: #2878d0; color: #ffffff; }
+.btn-primary:hover { background: #1e62af; }
+.btn-secondary { background: #e2e8f0; color: #1e293b; }
+.btn-secondary:hover { background: #cbd5e1; }
+.btn-danger { background: #dc2626; color: #ffffff; }
+.btn-danger:hover { background: #b91c1c; }
+.btn-success { background: #16a34a; color: #ffffff; }
+.btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+
+.admin-card {
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 14px;
+  margin-bottom: 12px;
+  background: #f8fafc;
+}
+
+.poll-admin-item {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 14px;
+  margin-bottom: 12px;
+}
+
+.poll-admin-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.poll-admin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.option-input-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+  align-items: center;
+}
+
+.switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  margin-bottom: 12px;
+}
+
+.sql-box {
+  background: #0f172a;
+  color: #e2e8f0;
+  padding: 14px;
+  border-radius: 10px;
+  font-family: monospace;
+  font-size: 12px;
+  direction: ltr;
+  text-align: left;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  line-height: 1.5;
+}
+
+.login-box {
+  max-width: 380px;
+  margin: 30px auto;
+  text-align: center;
+}
+
+.toast {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  background: #0f172a;
+  color: #ffffff;
+  padding: 10px 18px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  opacity: 0;
+  pointer-events: none;
+  transition: 0.25s;
+  z-index: 2000;
+}
+
+.toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+.confirm-box {
+  background: #ffffff;
+  color: #1e293b;
+  max-width: 380px;
+  width: 100%;
+  padding: 20px;
+  border-radius: 14px;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+}
+</style>
+</head>
+<body>
+
+<header id="siteHeader">
+  <div class="header-top-bar">
+    <button type="button" class="admin-trigger-btn" id="openAdminBtn">⚙️ إدارة الموقع</button>
+  </div>
+  <h1 id="siteTitleHeading">VoteSphere</h1>
+  <p id="siteTaglineText">صوتك جزء من رأي العالم</p>
+  <div class="social-bar" id="headerSocialBar"></div>
+</header>
+
+<main>
+  <div class="ad-slot" id="adSlotTop"></div>
+
+  <section class="panel">
+    <label class="field-label" for="country">اختر الدولة</label>
+    <select id="country"></select>
+  </section>
+
+  <section class="panel">
+    <div class="poll-header-row">
+      <div class="note" id="pollStatus">جاري تحميل سؤال اليوم...</div>
+      <span class="badge" id="pollStateBadge" style="display:none;">مفتوح للتصويت</span>
+    </div>
+    <div class="question" id="questionText">...</div>
+    <div id="optionsContainer"></div>
+
+    <div class="error" id="errorBox"></div>
+
+    <div class="result" id="result">
+      <h3 id="resultTitle">نتائج التصويت</h3>
+      <div id="resultsContainer"></div>
+    </div>
+    <p class="note" id="voteNote">اختر إجابتك للمشاركة في الإحصائية العالمية.</p>
+  </section>
+
+  <div class="ad-slot" id="adSlotMiddle"></div>
+
+  <section class="panel">
+    <h3>🌍 العالم</h3>
+    <div id="worldStats"><p class="note">جاري تحميل الإحصاءات العالمية...</p></div>
+  </section>
+
+  <div class="ad-slot" id="adSlotBottom"></div>
+</main>
+
+<footer>
+  <div id="footerTextDisplay">VoteSphere © 2026</div>
+  <div class="footer-social" id="footerSocialBar"></div>
+</footer>
+
+<!-- Admin Modal -->
+<div class="modal-backdrop" id="adminModal">
+  <div class="admin-modal">
+    <div class="admin-header">
+      <h2>🛠️ لوحة إدارة الموقع الكاملة</h2>
+      <div style="display:flex;gap:8px;">
+        <button type="button" class="icon-btn" id="adminLogoutBtn" style="display:none;">🔒 قفل</button>
+        <button type="button" class="icon-btn" id="closeAdminBtn">✕ إغلاق</button>
+      </div>
+    </div>
+
+    <!-- Login Screen -->
+    <div class="admin-body" id="adminLoginView">
+      <div class="login-box">
+        <h3>دخول المدير</h3>
+        <p class="note">أدخل رمز إدارة الموقع للتحكم في التصميم، الإعلانات، التواصل، والتصويتات.</p>
+        <div class="form-group">
+          <input type="password" id="adminPinInput" placeholder="رمز المرور (الافتراضي: admin123)">
+        </div>
+        <div class="error" id="loginErrorBox"></div>
+        <button type="button" class="btn btn-primary" id="adminLoginSubmit" style="width:100%;">دخول للوحة الإدارة</button>
+      </div>
+    </div>
+
+    <!-- Dashboard Screen -->
+    <div id="adminDashboardView" style="display:none;flex:1;flex-direction:column;overflow:hidden;">
+      <div class="admin-tabs">
+        <button type="button" class="tab-btn active" data-tab="tabAppearance">🎨 الهوية والألوان</button>
+        <button type="button" class="tab-btn" data-tab="tabPolls">📊 إدارة التصويت</button>
+        <button type="button" class="tab-btn" data-tab="tabAds">📢 الإعلانات</button>
+        <button type="button" class="tab-btn" data-tab="tabSocial">🌐 التواصل الاجتماعي</button>
+        <button type="button" class="tab-btn" data-tab="tabCountries">🏳️ الدول</button>
+        <button type="button" class="tab-btn" data-tab="tabSystem">⚙️ الأمان والـ SQL</button>
+      </div>
+
+      <div class="admin-body">
+        <!-- Tab 1: Appearance & Identity -->
+        <div class="tab-panel active" id="tabAppearance">
+          <div class="admin-card">
+            <h4 style="margin-top:0;">اسم الموقع والوصف</h4>
+            <div class="grid-2">
+              <div class="form-group">
+                <label>اسم الموقع</label>
+                <input type="text" id="cfgSiteName" placeholder="VoteSphere">
+              </div>
+              <div class="form-group">
+                <label>الشعار الفرعي (Tagline)</label>
+                <input type="text" id="cfgSiteTagline" placeholder="صوتك جزء من رأي العالم">
+              </div>
+            </div>
+            <div class="form-group">
+              <label>نص التذييل (Footer)</label>
+              <input type="text" id="cfgFooterText" placeholder="VoteSphere © 2026">
+            </div>
+          </div>
+
+          <div class="admin-card">
+            <h4 style="margin-top:0;">أنماط جاهزة (ثيمات سريعة)</h4>
+            <div class="preset-grid" id="themePresetsGrid"></div>
+
+            <div class="grid-2">
+              <div class="form-group">
+                <label>لون الهيدر الأساسي</label>
+                <div class="color-row">
+                  <input type="color" id="cfgPrimaryColor">
+                  <input type="text" id="cfgPrimaryHex" dir="ltr">
+                </div>
+              </div>
+              <div class="form-group">
+                <label>لون الأزرار والتمييز</label>
+                <div class="color-row">
+                  <input type="color" id="cfgAccentColor">
+                  <input type="text" id="cfgAccentHex" dir="ltr">
+                </div>
+              </div>
+              <div class="form-group">
+                <label>خلفية الموقع</label>
+                <div class="color-row">
+                  <input type="color" id="cfgBgColor">
+                  <input type="text" id="cfgBgHex" dir="ltr">
+                </div>
+              </div>
+              <div class="form-group">
+                <label>لون البطاقات</label>
+                <div class="color-row">
+                  <input type="color" id="cfgCardColor">
+                  <input type="text" id="cfgCardHex" dir="ltr">
+                </div>
+              </div>
+              <div class="form-group">
+                <label>لون النصوص</label>
+                <div class="color-row">
+                  <input type="color" id="cfgTextColor">
+                  <input type="text" id="cfgTextHex" dir="ltr">
+                </div>
+              </div>
+              <div class="form-group">
+                <label>نمط الحواف (الاستدارة)</label>
+                <select id="cfgRadius">
+                  <option value="22px">دائري ناعم جداً</option>
+                  <option value="16px">عصري متوازن (افتراضي)</option>
+                  <option value="8px">شبه مربع</option>
+                  <option value="2px">حواف حادة</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <button type="button" class="btn btn-primary" id="saveAppearanceBtn">💾 حفظ وتطبيق المظهر</button>
+        </div>
+
+        <!-- Tab 2: Polls Management -->
+        <div class="tab-panel" id="tabPolls">
+          <div class="admin-card">
+            <h4 style="margin-top:0;" id="pollFormTitle">➕ إضافة استطلاع جديد</h4>
+            <input type="hidden" id="editingPollId">
+            <div class="form-group">
+              <label>نص السؤال</label>
+              <input type="text" id="pollQuestionInput" placeholder="مثال: ما رأيك في الذكاء الاصطناعي؟">
+            </div>
+            <div class="form-group">
+              <label>خيارات التصويت</label>
+              <div id="pollOptionsBuilder"></div>
+              <button type="button" class="btn btn-secondary btn-sm" id="addOptionFieldBtn">➕ إضافة خيار آخر</button>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-primary" id="savePollBtn">💾 حفظ الاستطلاع</button>
+              <button type="button" class="btn btn-secondary" id="cancelEditPollBtn" style="display:none;">إلغاء التعديل</button>
+            </div>
+          </div>
+
+          <div style="display:flex;justify-content:space-between;align-items:center;margin:14px 0 8px;">
+            <h4 style="margin:0;">📋 جميع الاستطلاعات</h4>
+            <button type="button" class="btn btn-secondary btn-sm" id="refreshPollsBtn">🔄 تحديث القائمة</button>
+          </div>
+          <div id="adminPollsList"><p class="note">جاري التحميل...</p></div>
+        </div>
+
+        <!-- Tab 3: Ads Management -->
+        <div class="tab-panel" id="tabAds">
+          <div class="switch-row">
+            <div>
+              <strong>تفعيل مساحة الإعلانات في الموقع</strong>
+              <div class="note">عند التفعيل سيظهر الإعلان للزوار في المكان المحدد.</div>
+            </div>
+            <input type="checkbox" id="cfgAdEnabled" style="width:20px;height:20px;">
+          </div>
+
+          <div class="admin-card">
+            <div class="grid-2">
+              <div class="form-group">
+                <label>موقع الإعلان</label>
+                <select id="cfgAdPosition">
+                  <option value="top">أعلى الصفحة (تحت الهيدر مباشرة)</option>
+                  <option value="middle">في المنتصف (بين التصويت وإحصاءات العالم)</option>
+                  <option value="bottom">أسفل الصفحة (فوق التذييل)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>عنوان الإعلان</label>
+                <input type="text" id="cfgAdTitle" placeholder="مثال: أعلن معنا على VoteSphere">
+              </div>
+            </div>
+            <div class="form-group">
+              <label>وصف الإعلان</label>
+              <textarea id="cfgAdText" rows="2" placeholder="نص إعلاني قصير يظهر داخل البطاقة..."></textarea>
+            </div>
+            <div class="grid-2">
+              <div class="form-group">
+                <label>رابط صورة الإعلان (اختياري)</label>
+                <input type="url" id="cfgAdImage" dir="ltr" placeholder="https://example.com/banner.jpg">
+              </div>
+              <div class="form-group">
+                <label>رابط التوجيه عند النقر</label>
+                <input type="url" id="cfgAdLink" dir="ltr" placeholder="https://example.com">
+              </div>
+            </div>
+            <div class="form-group">
+              <label>نص زر الإعلان</label>
+              <input type="text" id="cfgAdCta" placeholder="اكتشف المزيد">
+            </div>
+          </div>
+          <button type="button" class="btn btn-primary" id="saveAdsBtn">💾 حفظ إعدادات الإعلان</button>
+        </div>
+
+        <!-- Tab 4: Social Media -->
+        <div class="tab-panel" id="tabSocial">
+          <div class="switch-row">
+            <div>
+              <strong>إظهار روابط التواصل الاجتماعي</strong>
+              <div class="note">تظهر الروابط المعبأة فقط في الهيدر والتذييل.</div>
+            </div>
+            <input type="checkbox" id="cfgSocialEnabled" style="width:20px;height:20px;">
+          </div>
+
+          <div class="admin-card">
+            <div class="grid-2">
+              <div class="form-group">
+                <label>فيسبوك (Facebook)</label>
+                <input type="url" id="socFacebook" dir="ltr" placeholder="https://facebook.com/...">
+              </div>
+              <div class="form-group">
+                <label>إكس / تويتر (X)</label>
+                <input type="url" id="socTwitter" dir="ltr" placeholder="https://x.com/...">
+              </div>
+              <div class="form-group">
+                <label>إنستغرام (Instagram)</label>
+                <input type="url" id="socInstagram" dir="ltr" placeholder="https://instagram.com/...">
+              </div>
+              <div class="form-group">
+                <label>تيليغرام (Telegram)</label>
+                <input type="url" id="socTelegram" dir="ltr" placeholder="https://t.me/...">
+              </div>
+              <div class="form-group">
+                <label>يوتيوب (YouTube)</label>
+                <input type="url" id="socYoutube" dir="ltr" placeholder="https://youtube.com/...">
+              </div>
+              <div class="form-group">
+                <label>تيك توك (TikTok)</label>
+                <input type="url" id="socTiktok" dir="ltr" placeholder="https://tiktok.com/@...">
+              </div>
+              <div class="form-group">
+                <label>واتساب (WhatsApp)</label>
+                <input type="url" id="socWhatsapp" dir="ltr" placeholder="https://wa.me/...">
+              </div>
+              <div class="form-group">
+                <label>البريد الإلكتروني أو موقع آخر</label>
+                <input type="text" id="socEmail" dir="ltr" placeholder="mailto:info@example.com">
+              </div>
+            </div>
+          </div>
+          <button type="button" class="btn btn-primary" id="saveSocialBtn">💾 حفظ روابط التواصل</button>
+        </div>
+
+        <!-- Tab 5: Countries -->
+        <div class="tab-panel" id="tabCountries">
+          <div class="admin-card">
+            <h4 style="margin-top:0;">➕ إضافة دولة جديدة</h4>
+            <div class="grid-2">
+              <div class="form-group">
+                <label>رمز الدولة (حرفان مثل IQ, SA)</label>
+                <input type="text" id="newCountryCode" dir="ltr" maxlength="5" placeholder="SY">
+              </div>
+              <div class="form-group">
+                <label>اسم الدولة بالعربية</label>
+                <input type="text" id="newCountryName" placeholder="سوريا">
+              </div>
+            </div>
+            <button type="button" class="btn btn-primary" id="addCountryBtn">➕ إضافة الدولة</button>
+          </div>
+          <div id="adminCountriesList"></div>
+        </div>
+
+        <!-- Tab 6: Security & SQL -->
+        <div class="tab-panel" id="tabSystem">
+          <div class="admin-card">
+            <h4 style="margin-top:0;">🔐 تغيير رمز دخول المدير</h4>
+            <div class="grid-2">
+              <div class="form-group">
+                <label>رمز المرور الجديد</label>
+                <input type="password" id="newAdminPin" placeholder="أدخل رمزاً جديداً">
+              </div>
+              <div class="form-group" style="display:flex;align-items:flex-end;">
+                <button type="button" class="btn btn-primary" id="savePinBtn">تحديث رمز المرور</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="admin-card">
+            <h4 style="margin-top:0;">🗄️ إعداد مزامنة قاعدة البيانات (اختياري - لمرة واحدة)</h4>
+            <p class="note">
+              يعمل الموقع مباشرة مع جداولك الحالية، ويحفظ إعدادات المظهر والإعلانات والتواصل في المتصفح وفي جدول <code>site_settings</code> إن وُجد.
+              لتعميم تغييرات المظهر والإعلانات والتواصل على <strong>كل الزوار</strong> ومنح لوحة الإدارة صلاحية التعديل الكامل على التصويتات، نفّذ هذا الكود مرة واحدة في Supabase SQL Editor:
+            </p>
+            <div class="sql-box" id="sqlSetupCode"></div>
+            <button type="button" class="btn btn-secondary btn-sm" id="copySqlBtn" style="margin-top:10px;">📋 نسخ كود SQL</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- In-page Confirm Dialog -->
+<div class="modal-backdrop" id="confirmModal">
+  <div class="confirm-box">
+    <h3 style="margin-top:0;" id="confirmTitle">تأكيد الإجراء</h3>
+    <p id="confirmMessage" class="note" style="font-size:14px;color:#334155;"></p>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px;">
+      <button type="button" class="btn btn-secondary" id="confirmCancelBtn">إلغاء</button>
+      <button type="button" class="btn btn-danger" id="confirmOkBtn">نعم، تنفيذ</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toastBox"></div>
+
+<script>
+const SUPABASE_URL = "https://bzacpozzipxdfytshwns.supabase.co";
+const SUPABASE_KEY = "sb_publishable_soazADfdnTFtFGRhYgJTSA_uHrmkXOq";
+const db = (window.supabase && typeof window.supabase.createClient === "function")
+  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+  : null;
+
+const DEFAULT_SETTINGS = {
+  siteName: "VoteSphere",
+  siteTagline: "صوتك جزء من رأي العالم",
+  footerText: "VoteSphere © 2026",
+  primaryColor: "#142b50",
+  accentColor: "#2878d0",
+  bgColor: "#f3f6fb",
+  cardColor: "#ffffff",
+  textColor: "#17233b",
+  radius: "16px",
+  adEnabled: false,
+  adPosition: "middle",
+  adTitle: "مساحة إعلانية مميزة",
+  adText: "روّج لمنتجك أو موقعك أمام آلاف المشاركين في الاستطلاعات اليومية.",
+  adImage: "",
+  adLink: "",
+  adCta: "زيارة الرابط",
+  socialEnabled: true,
+  social: {
+    facebook: "",
+    twitter: "",
+    instagram: "",
+    telegram: "",
+    youtube: "",
+    tiktok: "",
+    whatsapp: "",
+    email: ""
+  },
+  activePollId: null,
+  closedPolls: {},
+  adminPin: "admin123"
+};
+
+const THEME_PRESETS = [
+  { name: "كلاسيكي أزرق", primaryColor: "#142b50", accentColor: "#2878d0", bgColor: "#f3f6fb", cardColor: "#ffffff", textColor: "#17233b" },
+  { name: "الوضع الليلي", primaryColor: "#0f172a", accentColor: "#38bdf8", bgColor: "#0b1120", cardColor: "#1e293b", textColor: "#f1f5f9" },
+  { name: "أخضر زمردي", primaryColor: "#064e3b", accentColor: "#10b981", bgColor: "#ecfdf5", cardColor: "#ffffff", textColor: "#064e3b" },
+  { name: "أرجواني عصري", primaryColor: "#3b0764", accentColor: "#9333ea", bgColor: "#faf5ff", cardColor: "#ffffff", textColor: "#1e1b4b" },
+  { name: "برتقالي دافئ", primaryColor: "#7c2d12", accentColor: "#ea580c", bgColor: "#fff7ed", cardColor: "#ffffff", textColor: "#431407" }
+];
+
+const SOCIAL_META = [
+  { key: "facebook", label: "فيسبوك" },
+  { key: "twitter", label: "إكس" },
+  { key: "instagram", label: "إنستغرام" },
+  { key: "telegram", label: "تيليغرام" },
+  { key: "youtube", label: "يوتيوب" },
+  { key: "tiktok", label: "تيك توك" },
+  { key: "whatsapp", label: "واتساب" },
+  { key: "email", label: "تواصل" }
+];
+
+const SQL_SETUP = `-- 1. جدول إعدادات الموقع الشاملة
+CREATE TABLE IF NOT EXISTS public.site_settings (
+  id INTEGER PRIMARY KEY DEFAULT 1,
+  config JSONB NOT NULL DEFAULT '{}'::jsonb,
+  updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+ALTER TABLE public.site_settings ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Allow public read site_settings" ON public.site_settings FOR SELECT USING (true);
+CREATE POLICY "Allow public upsert site_settings" ON public.site_settings FOR ALL USING (true) WITH CHECK (true);
+
+-- 2. صلاحيات إدارة الاستطلاعات والخيارات والدول من لوحة الإدارة
+ALTER TABLE public.polls ADD COLUMN IF NOT EXISTS is_closed BOOLEAN DEFAULT false;
+CREATE POLICY "Allow manage polls" ON public.polls FOR ALL USING (true) WITH CHECK (true);
+CREATE POLICY "Allow manage poll_options" ON public.poll_options FOR ALL USING (true) WITH CHECK (true);
+CREATE POLICY "Allow manage countries" ON public.countries FOR ALL USING (true) WITH CHECK (true);
+CREATE POLICY "Allow delete votes for reset" ON public.votes FOR DELETE USING (true);`;
+
+let siteSettings = { ...DEFAULT_SETTINGS, social: { ...DEFAULT_SETTINGS.social }, closedPolls: {} };
+let currentPoll = null;
+let currentOptions = [];
+let countriesMap = {
+  IQ: "العراق", SA: "السعودية", EG: "مصر", JO: "الأردن",
+  AE: "الإمارات", KW: "الكويت", MA: "المغرب", DZ: "الجزائر",
+  TN: "تونس", OT: "دولة أخرى"
+};
+let isAdminUnlocked = false;
+let confirmCallback = null;
+
+function safeGetStorage(key) {
+  try { return localStorage.getItem(key); } catch { return null; }
+}
+
+function safeSetStorage(key, val) {
+  try { localStorage.setItem(key, val); } catch {}
+}
+
+function showToast(msg) {
+  const t = document.getElementById("toastBox");
+  t.textContent = msg;
+  t.classList.add("show");
+  setTimeout(() => t.classList.remove("show"), 2600);
+}
+
+function showConfirm(title, msg, onConfirm) {
+  document.getElementById("confirmTitle").textContent = title;
+  document.getElementById("confirmMessage").textContent = msg;
+  confirmCallback = onConfirm;
+  document.getElementById("confirmModal").classList.add("open");
+}
+
+function closeConfirm() {
+  document.getElementById("confirmModal").classList.remove("open");
+  confirmCallback = null;
+}
+
+function getVoterToken() {
+  let token = safeGetStorage("vs_voter_token");
+  if (!token) {
+    token = (window.crypto && crypto.randomUUID)
+      ? crypto.randomUUID()
+      : Date.now() + "-" + Math.random().toString(36).slice(2);
+    safeSetStorage("vs_voter_token", token);
+  }
+  return token;
+}
+
+function showError(msg) {
+  const box = document.getElementById("errorBox");
+  box.textContent = msg;
+  box.style.display = "block";
+}
+
+function hideError() {
+  document.getElementById("errorBox").style.display = "none";
+}
+
+function hexToRgba(hex, alpha) {
+  const clean = (hex || "#2878d0").replace("#", "");
+  if (clean.length !== 6) return `rgba(40,120,208,${alpha})`;
+  const r = parseInt(clean.slice(0, 2), 16);
+  const g = parseInt(clean.slice(2, 4), 16);
+  const b = parseInt(clean.slice(4, 6), 16);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
+async function loadSiteSettings() {
+  const localRaw = safeGetStorage("vs_site_settings");
+  if (localRaw) {
+    try {
+      const parsed = JSON.parse(localRaw);
+      siteSettings = {
+        ...DEFAULT_SETTINGS,
+        ...parsed,
+        social: { ...DEFAULT_SETTINGS.social, ...(parsed.social || {}) },
+        closedPolls: { ...(parsed.closedPolls || {}) }
+      };
+    } catch {}
+  }
+
+  if (db) {
+    try {
+      const { data, error } = await db
+      .from("site_settings")
+      .select("config")
+      .eq("id", 1)
+      .maybeSingle();
+
+    if (!error && data && data.config) {
+      siteSettings = {
+        ...siteSettings,
+        ...data.config,
+        social: { ...siteSettings.social, ...(data.config.social || {}) },
+        closedPolls: { ...siteSettings.closedPolls, ...(data.config.closedPolls || {}) }
+      };
+      safeSetStorage("vs_site_settings", JSON.stringify(siteSettings));
+    }
+    } catch {}
+  }
+
+  applySiteSettings();
+}
+
+async function persistSiteSettings() {
+  safeSetStorage("vs_site_settings", JSON.stringify(siteSettings));
+  if (!db) {
+    showToast("تم حفظ التغييرات محلياً");
+    return false;
+  }
+  try {
+    const { error } = await db
+      .from("site_settings")
+      .upsert({ id: 1, config: siteSettings, updated_at: new Date().toISOString() });
+    if (error) {
+      showToast("تم الحفظ محلياً (لتعميمه للجميع شغّل SQL في تبويب الأمان)");
+      return false;
+    }
+    showToast("تم حفظ وتطبيق التغييرات على الموقع بنجاح");
+    return true;
+  } catch {
+    showToast("تم الحفظ محلياً في المتصفح");
+    return false;
+  }
+}
+
+function applySiteSettings() {
+  const root = document.documentElement;
+  root.style.setProperty("--primary", siteSettings.primaryColor);
+  root.style.setProperty("--accent", siteSettings.accentColor);
+  root.style.setProperty("--bg", siteSettings.bgColor);
+  root.style.setProperty("--card", siteSettings.cardColor);
+  root.style.setProperty("--text", siteSettings.textColor);
+  root.style.setProperty("--radius", siteSettings.radius);
+  root.style.setProperty("--btn-bg", hexToRgba(siteSettings.accentColor, 0.13));
+  root.style.setProperty("--btn-text", siteSettings.textColor);
+  root.style.setProperty("--border", siteSettings.bgColor === "#0b1120" ? "#334155" : "#e2e8f0");
+  root.style.setProperty("--muted", siteSettings.bgColor === "#0b1120" ? "#94a3b8" : "#64748b");
+
+  document.title = `${siteSettings.siteName} | ${siteSettings.siteTagline}`;
+  document.getElementById("siteTitleHeading").textContent = siteSettings.siteName;
+  document.getElementById("siteTaglineText").textContent = siteSettings.siteTagline;
+  document.getElementById("footerTextDisplay").textContent = siteSettings.footerText;
+
+  renderSocialLinks();
+  renderAdBanner();
+}
+
+function renderSocialLinks() {
+  const headerBar = document.getElementById("headerSocialBar");
+  const footerBar = document.getElementById("footerSocialBar");
+  headerBar.innerHTML = "";
+  footerBar.innerHTML = "";
+
+  if (!siteSettings.socialEnabled) return;
+
+  SOCIAL_META.forEach(item => {
+    const url = (siteSettings.social[item.key] || "").trim();
+    if (!url) return;
+
+    const a1 = document.createElement("a");
+    a1.className = "social-link";
+    a1.href = url;
+    a1.target = "_blank";
+    a1.rel = "noopener noreferrer";
+    a1.textContent = item.label;
+    headerBar.appendChild(a1);
+
+    const a2 = document.createElement("a");
+    a2.href = url;
+    a2.target = "_blank";
+    a2.rel = "noopener noreferrer";
+    a2.textContent = item.label;
+    footerBar.appendChild(a2);
+  });
+}
+
+function renderAdBanner() {
+  const slots = {
+    top: document.getElementById("adSlotTop"),
+    middle: document.getElementById("adSlotMiddle"),
+    bottom: document.getElementById("adSlotBottom")
+  };
+
+  Object.values(slots).forEach(el => {
+    el.innerHTML = "";
+    el.style.display = "none";
+  });
+
+  if (!siteSettings.adEnabled) return;
+  const target = slots[siteSettings.adPosition] || slots.middle;
+  target.style.display = "block";
+
+  const card = document.createElement("div");
+  card.className = "ad-card";
+
+  const tag = document.createElement("span");
+  tag.className = "ad-tag";
+  tag.textContent = "إعلان";
+  card.appendChild(tag);
+
+  if (siteSettings.adImage && siteSettings.adImage.trim()) {
+    const img = document.createElement("img");
+    img.className = "ad-image";
+    img.src = siteSettings.adImage.trim();
+    img.alt = siteSettings.adTitle || "إعلان";
+    card.appendChild(img);
+  }
+
+  if (siteSettings.adTitle && siteSettings.adTitle.trim()) {
+    const h4 = document.createElement("strong");
+    h4.style.fontSize = "17px";
+    h4.textContent = siteSettings.adTitle.trim();
+    card.appendChild(h4);
+  }
+
+  if (siteSettings.adText && siteSettings.adText.trim()) {
+    const p = document.createElement("p");
+    p.className = "note";
+    p.style.margin = "0";
+    p.textContent = siteSettings.adText.trim();
+    card.appendChild(p);
+  }
+
+  if (siteSettings.adLink && siteSettings.adLink.trim()) {
+    const cta = document.createElement("a");
+    cta.className = "ad-cta";
+    cta.href = siteSettings.adLink.trim();
+    cta.target = "_blank";
+    cta.rel = "noopener noreferrer";
+    cta.textContent = siteSettings.adCta || "زيارة الرابط";
+    card.appendChild(cta);
+  }
+
+  target.appendChild(card);
+}
+
+async function loadCountries() {
+  const select = document.getElementById("country");
+  const saved = safeGetStorage("vs_country");
+  select.innerHTML = "";
+
+  if (db) {
+    try {
+      const { data } = await db
+      .from("countries")
+      .select("code, name_ar")
+      .eq("is_active", true)
+      .order("name_ar", { ascending: true });
+
+    if (data && data.length > 0) {
+      countriesMap = {};
+      data.forEach(c => {
+        countriesMap[c.code] = c.name_ar || c.code;
+        const opt = document.createElement("option");
+        opt.value = c.code;
+        opt.textContent = c.name_ar || c.code;
+        select.appendChild(opt);
+      });
+    } else {
+      Object.keys(countriesMap).forEach(code => {
+        const opt = document.createElement("option");
+        opt.value = code;
+        opt.textContent = countriesMap[code];
+        select.appendChild(opt);
+      });
+    }
+    } catch {
+      Object.keys(countriesMap).forEach(code => {
+        const opt = document.createElement("option");
+        opt.value = code;
+        opt.textContent = countriesMap[code];
+        select.appendChild(opt);
+      });
+    }
+  } else {
+    Object.keys(countriesMap).forEach(code => {
+      const opt = document.createElement("option");
+      opt.value = code;
+      opt.textContent = countriesMap[code];
+      select.appendChild(opt);
+    });
+  }
+
+  if (saved && countriesMap[saved]) select.value = saved;
+}
+
+function isPollClosed(poll) {
+  if (!poll) return false;
+  return Boolean(poll.is_closed) || Boolean(siteSettings.closedPolls[poll.id]);
+}
+
+async function loadPoll() {
+  hideError();
+  if (!db) {
+    document.getElementById("pollStatus").textContent = "سؤال اليوم (بانتظار الاتصال بقاعدة البيانات)";
+    document.getElementById("questionText").textContent = "افتح الملف في المتصفح مع اتصال بالإنترنت لتحميل التصويتات من Supabase.";
+    document.getElementById("worldStats").innerHTML = "<p class='note'>الإحصاءات العالمية تتطلب الاتصال بـ Supabase.</p>";
+    return;
+  }
+  let polls = null;
+  let error = null;
+
+  if (siteSettings.activePollId) {
+    const res = await db.from("polls").select("*").eq("id", siteSettings.activePollId).limit(1);
+    polls = res.data;
+    error = res.error;
+  }
+
+  if (!polls || polls.length === 0) {
+    const res = await db.from("polls").select("*").order("created_at", { ascending: false }).limit(1);
+    polls = res.data;
+    error = res.error;
+  }
+
+  if (error) {
+    document.getElementById("pollStatus").textContent = "تعذر تحميل الاستطلاع";
+    showError("خطأ في الاتصال بقاعدة البيانات: " + error.message);
+    return;
+  }
+
+  if (!polls || polls.length === 0) {
+    currentPoll = null;
+    currentOptions = [];
+    document.getElementById("pollStatus").textContent = "لا يوجد سؤال منشور حالياً";
+    document.getElementById("questionText").textContent = "يمكنك إضافة سؤال جديد من لوحة إدارة الموقع.";
+    document.getElementById("optionsContainer").innerHTML = "";
+    document.getElementById("result").style.display = "none";
+    document.getElementById("pollStateBadge").style.display = "none";
+    return;
+  }
+
+  currentPoll = polls[0];
+  document.getElementById("pollStatus").textContent = "سؤال اليوم";
+  document.getElementById("questionText").textContent = currentPoll.question;
+
+  const closed = isPollClosed(currentPoll);
+  const badge = document.getElementById("pollStateBadge");
+  badge.style.display = "inline-block";
+  badge.textContent = closed ? "التصويت مغلق" : "مفتوح للتصويت";
+  badge.className = closed ? "badge closed" : "badge";
+
+  const { data: options, error: optErr } = await db
+    .from("poll_options")
+    .select("*")
+    .eq("poll_id", currentPoll.id)
+    .order("position", { ascending: true });
+
+  if (optErr || !options || options.length === 0) {
+    currentOptions = [];
+    document.getElementById("optionsContainer").innerHTML = "";
+    showError("لا توجد خيارات لهذا السؤال.");
+    return;
+  }
+
+  currentOptions = options;
+  renderOptions();
+  await loadResults();
+}
+
+function renderOptions() {
+  const container = document.getElementById("optionsContainer");
+  container.innerHTML = "";
+  const votedOption = safeGetStorage("vs_voted_" + currentPoll.id);
+  const closed = isPollClosed(currentPoll);
+
+  currentOptions.forEach(opt => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "vote";
+    btn.textContent = opt.label;
+    if (votedOption || closed) {
+      btn.disabled = true;
+      if (votedOption === String(opt.id)) {
+        btn.classList.add("selected");
+      }
+    }
+    btn.addEventListener("click", () => submitVote(opt.id));
+    container.appendChild(btn);
+  });
+
+  if (closed) {
+    document.getElementById("voteNote").textContent = "تم إغلاق التصويت لهذا السؤال؛ يمكنك استعراض النتائج فقط.";
+    document.getElementById("result").style.display = "block";
+  } else if (votedOption) {
+    document.getElementById("voteNote").textContent = "تم تسجيل صوتك بنجاح.";
+    document.getElementById("result").style.display = "block";
+  } else {
+    document.getElementById("voteNote").textContent = "اختر إجابتك للمشاركة في الإحصائية العالمية.";
+    document.getElementById("result").style.display = "none";
+  }
+}
+
+async function submitVote(optionId) {
+  if (!currentPoll || isPollClosed(currentPoll)) return;
+  hideError();
+  const votedKey = "vs_voted_" + currentPoll.id;
+  if (safeGetStorage(votedKey)) return;
+
+  const countryCode = document.getElementById("country").value;
+  safeSetStorage("vs_country", countryCode);
+
+  const buttons = document.querySelectorAll(".vote");
+  buttons.forEach(b => { b.disabled = true; });
+
+  const { error } = await db.from("votes").insert({
+    poll_id: currentPoll.id,
+    option_id: optionId,
+    country_code: countryCode,
+    voter_token: getVoterToken()
+  });
+
+  if (error) {
+    if (error.code === "23505") {
+      safeSetStorage(votedKey, String(optionId));
+      renderOptions();
+      document.getElementById("result").style.display = "block";
+      await loadResults();
+      return;
+    }
+    buttons.forEach(b => { b.disabled = false; });
+    showError("تعذر تسجيل الصوت: " + error.message);
+    return;
+  }
+
+  safeSetStorage(votedKey, String(optionId));
+  renderOptions();
+  document.getElementById("result").style.display = "block";
+  await loadResults();
+}
+
+async function loadResults() {
+  if (!currentPoll) return;
+  const { data: votes, error } = await db
+    .from("votes")
+    .select("option_id, country_code")
+    .eq("poll_id", currentPoll.id);
+
+  if (error || !votes) return;
+
+  const selectedCountry = document.getElementById("country").value;
+  const countryName = countriesMap[selectedCountry] || selectedCountry;
+  const countryVotes = votes.filter(v => v.country_code === selectedCountry);
+
+  document.getElementById("resultTitle").textContent =
+    `نتائج التصويت في ${countryName} (${countryVotes.length} صوت)`;
+
+  const resContainer = document.getElementById("resultsContainer");
+  resContainer.innerHTML = "";
+
+  const total = countryVotes.length;
+  currentOptions.forEach(opt => {
+    const count = countryVotes.filter(v => v.option_id === opt.id).length;
+    const pct = total > 0 ? Math.round((count / total) * 100) : 0;
+
+    const labelRow = document.createElement("div");
+    labelRow.textContent = `${opt.label}: `;
+    const strongPct = document.createElement("strong");
+    strongPct.textContent = `${pct}%`;
+    labelRow.appendChild(strongPct);
+    labelRow.appendChild(document.createTextNode(` (${count})`));
+
+    const bar = document.createElement("div");
+    bar.className = "bar";
+    const fill = document.createElement("div");
+    fill.className = "fill";
+    fill.style.width = `${pct}%`;
+    bar.appendChild(fill);
+
+    resContainer.appendChild(labelRow);
+    resContainer.appendChild(bar);
+  });
+
+  renderWorldStats(votes);
+}
+
+function renderWorldStats(votes) {
+  const worldBox = document.getElementById("worldStats");
+  worldBox.innerHTML = "";
+
+  if (votes.length === 0) {
+    const p = document.createElement("p");
+    p.className = "note";
+    p.textContent = "لا توجد أصوات مسجلة بعد. كن أول المصوّتين!";
+    worldBox.appendChild(p);
+    return;
+  }
+
+  const byCountry = {};
+  votes.forEach(v => {
+    const code = v.country_code || "OT";
+    if (!byCountry[code]) byCountry[code] = [];
+    byCountry[code].push(v);
+  });
+
+  const totalP = document.createElement("p");
+  totalP.className = "note";
+  totalP.textContent = "إجمالي الأصوات حول العالم: ";
+  const strongTotal = document.createElement("strong");
+  strongTotal.textContent = String(votes.length);
+  totalP.appendChild(strongTotal);
+  worldBox.appendChild(totalP);
+
+  Object.keys(byCountry)
+    .sort((a, b) => byCountry[b].length - byCountry[a].length)
+    .forEach(code => {
+      const cVotes = byCountry[code];
+      const name = countriesMap[code] || code;
+      const summary = currentOptions.map(opt => {
+        const cnt = cVotes.filter(v => v.option_id === opt.id).length;
+        const pct = Math.round((cnt / cVotes.length) * 100);
+        return `${opt.label}: ${pct}%`;
+      }).join(" | ");
+
+      const row = document.createElement("div");
+      row.className = "world-row";
+      const strongName = document.createElement("strong");
+      strongName.textContent = `${name} (${cVotes.length})`;
+      const spanSummary = document.createElement("span");
+      spanSummary.textContent = summary;
+
+      row.appendChild(strongName);
+      row.appendChild(spanSummary);
+      worldBox.appendChild(row);
+    });
+}
+
+/* ==================== ADMIN PANEL LOGIC ==================== */
+
+function openAdminModal() {
+  document.getElementById("adminModal").classList.add("open");
+  document.getElementById("loginErrorBox").style.display = "none";
+  if (isAdminUnlocked) {
+    showDashboard();
+  } else {
+    document.getElementById("adminLoginView").style.display = "block";
+    document.getElementById("adminDashboardView").style.display = "none";
+    document.getElementById("adminLogoutBtn").style.display = "none";
+  }
+}
+
+function closeAdminModal() {
+  document.getElementById("adminModal").classList.remove("open");
+}
+
+function handleAdminLogin() {
+  const input = document.getElementById("adminPinInput").value;
+  const errBox = document.getElementById("loginErrorBox");
+  if (input === (siteSettings.adminPin || "admin123")) {
+    isAdminUnlocked = true;
+    document.getElementById("adminPinInput").value = "";
+    errBox.style.display = "none";
+    showDashboard();
+  } else {
+    errBox.textContent = "رمز المرور غير صحيح.";
+    errBox.style.display = "block";
+  }
+}
+
+function showDashboard() {
+  document.getElementById("adminLoginView").style.display = "none";
+  document.getElementById("adminDashboardView").style.display = "flex";
+  document.getElementById("adminLogoutBtn").style.display = "inline-block";
+  populateAdminForms();
+  renderAdminPollsList();
+  renderAdminCountriesList();
+}
+
+function populateAdminForms() {
+  document.getElementById("cfgSiteName").value = siteSettings.siteName;
+  document.getElementById("cfgSiteTagline").value = siteSettings.siteTagline;
+  document.getElementById("cfgFooterText").value = siteSettings.footerText;
+
+  syncColorPair("cfgPrimaryColor", "cfgPrimaryHex", siteSettings.primaryColor);
+  syncColorPair("cfgAccentColor", "cfgAccentHex", siteSettings.accentColor);
+  syncColorPair("cfgBgColor", "cfgBgHex", siteSettings.bgColor);
+  syncColorPair("cfgCardColor", "cfgCardHex", siteSettings.cardColor);
+  syncColorPair("cfgTextColor", "cfgTextHex", siteSettings.textColor);
+  document.getElementById("cfgRadius").value = siteSettings.radius;
+
+  document.getElementById("cfgAdEnabled").checked = Boolean(siteSettings.adEnabled);
+  document.getElementById("cfgAdPosition").value = siteSettings.adPosition || "middle";
+  document.getElementById("cfgAdTitle").value = siteSettings.adTitle || "";
+  document.getElementById("cfgAdText").value = siteSettings.adText || "";
+  document.getElementById("cfgAdImage").value = siteSettings.adImage || "";
+  document.getElementById("cfgAdLink").value = siteSettings.adLink || "";
+  document.getElementById("cfgAdCta").value = siteSettings.adCta || "";
+
+  document.getElementById("cfgSocialEnabled").checked = Boolean(siteSettings.socialEnabled);
+  document.getElementById("socFacebook").value = siteSettings.social.facebook || "";
+  document.getElementById("socTwitter").value = siteSettings.social.twitter || "";
+  document.getElementById("socInstagram").value = siteSettings.social.instagram || "";
+  document.getElementById("socTelegram").value = siteSettings.social.telegram || "";
+  document.getElementById("socYoutube").value = siteSettings.social.youtube || "";
+  document.getElementById("socTiktok").value = siteSettings.social.tiktok || "";
+  document.getElementById("socWhatsapp").value = siteSettings.social.whatsapp || "";
+  document.getElementById("socEmail").value = siteSettings.social.email || "";
+
+  document.getElementById("sqlSetupCode").textContent = SQL_SETUP;
+}
+
+function syncColorPair(pickerId, hexId, value) {
+  document.getElementById(pickerId).value = value;
+  document.getElementById(hexId).value = value;
+}
+
+function bindColorSync(pickerId, hexId) {
+  const picker = document.getElementById(pickerId);
+  const hex = document.getElementById(hexId);
+  picker.addEventListener("input", () => { hex.value = picker.value; });
+  hex.addEventListener("input", () => {
+    if (/^#[0-9a-fA-F]{6}$/.test(hex.value.trim())) {
+      picker.value = hex.value.trim();
+    }
+  });
+}
+
+function renderThemePresets() {
+  const grid = document.getElementById("themePresetsGrid");
+  grid.innerHTML = "";
+  THEME_PRESETS.forEach(p => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "preset-chip";
+    const dot = document.createElement("span");
+    dot.className = "preset-dot";
+    dot.style.background = p.primaryColor;
+    btn.appendChild(dot);
+    btn.appendChild(document.createTextNode(p.name));
+    btn.addEventListener("click", () => {
+      syncColorPair("cfgPrimaryColor", "cfgPrimaryHex", p.primaryColor);
+      syncColorPair("cfgAccentColor", "cfgAccentHex", p.accentColor);
+      syncColorPair("cfgBgColor", "cfgBgHex", p.bgColor);
+      syncColorPair("cfgCardColor", "cfgCardHex", p.cardColor);
+      syncColorPair("cfgTextColor", "cfgTextHex", p.textColor);
+      showToast(`تم اختيار نمط "${p.name}" — اضغط حفظ للتطبيق`);
+    });
+    grid.appendChild(btn);
+  });
+}
+
+/* Poll Builder & CRUD */
+function resetPollForm() {
+  document.getElementById("editingPollId").value = "";
+  document.getElementById("pollFormTitle").textContent = "➕ إضافة استطلاع جديد";
+  document.getElementById("pollQuestionInput").value = "";
+  document.getElementById("cancelEditPollBtn").style.display = "none";
+  const builder = document.getElementById("pollOptionsBuilder");
+  builder.innerHTML = "";
+  addOptionRow("");
+  addOptionRow("");
+}
+
+function addOptionRow(value, optionId = "") {
+  const builder = document.getElementById("pollOptionsBuilder");
+  const row = document.createElement("div");
+  row.className = "option-input-row";
+
+  const input = document.createElement("input");
+  input.type = "text";
+  input.placeholder = "نص الخيار...";
+  input.value = value || "";
+  if (optionId) input.dataset.optionId = optionId;
+
+  const delBtn = document.createElement("button");
+  delBtn.type = "button";
+  delBtn.className = "btn btn-danger btn-sm";
+  delBtn.textContent = "حذف";
+  delBtn.addEventListener("click", () => {
+    if (builder.children.length <= 2) {
+      showToast("يجب أن يحتوي الاستطلاع على خيارين على الأقل");
+      return;
+    }
+    row.remove();
+  });
+
+  row.appendChild(input);
+  row.appendChild(delBtn);
+  builder.appendChild(row);
+}
+
+async function savePollFromAdmin() {
+  const question = document.getElementById("pollQuestionInput").value.trim();
+  const editingId = document.getElementById("editingPollId").value.trim();
+  const inputs = Array.from(document.querySelectorAll("#pollOptionsBuilder input"));
+  const optionsData = inputs
+    .map((inp, idx) => ({
+      id: inp.dataset.optionId || null,
+      label: inp.value.trim(),
+      position: idx + 1
+    }))
+    .filter(o => o.label.length > 0);
+
+  if (!question) {
+    showToast("يرجى كتابة نص السؤال");
+    return;
+  }
+  if (optionsData.length < 2) {
+    showToast("يرجى إدخال خيارين على الأقل");
+    return;
+  }
+
+  if (!editingId) {
+    const { data: insertedPoll, error: pollErr } = await db
+      .from("polls")
+      .insert({ question })
+      .select()
+      .single();
+
+    if (pollErr) {
+      showToast("تعذر إنشاء الاستطلاع: " + pollErr.message);
+      return;
+    }
+
+    const optPayload = optionsData.map(o => ({
+      poll_id: insertedPoll.id,
+      label: o.label,
+      position: o.position
+    }));
+
+    const { error: optErr } = await db.from("poll_options").insert(optPayload);
+    if (optErr) {
+      showToast("تم إنشاء السؤال لكن تعذر حفظ الخيارات: " + optErr.message);
+      return;
+    }
+
+    siteSettings.activePollId = insertedPoll.id;
+    await persistSiteSettings();
+    showToast("تمت إضافة الاستطلاع وتعيينه كسؤال نشط");
+  } else {
+    const { error: updErr } = await db
+      .from("polls")
+      .update({ question })
+      .eq("id", editingId);
+
+    if (updErr) {
+      showToast("تعذر تعديل السؤال: " + updErr.message);
+      return;
+    }
+
+    const { data: existingOpts } = await db
+      .from("poll_options")
+      .select("id")
+      .eq("poll_id", editingId);
+
+    const keptIds = optionsData.filter(o => o.id).map(o => String(o.id));
+    const toDelete = (existingOpts || []).filter(e => !keptIds.includes(String(e.id))).map(e => e.id);
+    if (toDelete.length > 0) {
+      await db.from("poll_options").delete().in("id", toDelete);
+    }
+
+    for (const opt of optionsData) {
+      if (opt.id) {
+        await db.from("poll_options").update({ label: opt.label, position: opt.position }).eq("id", opt.id);
+      } else {
+        await db.from("poll_options").insert({ poll_id: editingId, label: opt.label, position: opt.position });
+      }
+    }
+    showToast("تم تحديث الاستطلاع بنجاح");
+  }
+
+  resetPollForm();
+  await renderAdminPollsList();
+  await loadPoll();
+}
+
+async function renderAdminPollsList() {
+  const listEl = document.getElementById("adminPollsList");
+  if (!db) {
+    listEl.innerHTML = "<p class='note'>الاتصال بـ Supabase غير متاح حالياً.</p>";
+    return;
+  }
+  listEl.innerHTML = "<p class='note'>جاري تحميل الاستطلاعات...</p>";
+
+  const { data: polls, error } = await db
+    .from("polls")
+    .select("*")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    listEl.innerHTML = "";
+    const p = document.createElement("p");
+    p.className = "note";
+    p.textContent = "تعذر تحميل الاستطلاعات: " + error.message;
+    listEl.appendChild(p);
+    return;
+  }
+
+  if (!polls || polls.length === 0) {
+    listEl.innerHTML = "<p class='note'>لا توجد استطلاعات بعد.</p>";
+    return;
+  }
+
+  listEl.innerHTML = "";
+
+  for (const poll of polls) {
+    const { data: opts } = await db
+      .from("poll_options")
+      .select("*")
+      .eq("poll_id", poll.id)
+      .order("position", { ascending: true });
+
+    const { count: voteCount } = await db
+      .from("votes")
+      .select("*", { count: "exact", head: true })
+      .eq("poll_id", poll.id);
+
+    const card = document.createElement("div");
+    card.className = "poll-admin-item";
+
+    const top = document.createElement("div");
+    top.className = "poll-admin-top";
+
+    const titleWrap = document.createElement("div");
+    const qTitle = document.createElement("strong");
+    qTitle.textContent = poll.question;
+    titleWrap.appendChild(qTitle);
+
+    const meta = document.createElement("div");
+    meta.className = "note";
+    meta.textContent = `الأصوات: ${voteCount || 0} | الخيارات: ${(opts || []).map(o => o.label).join("، ")}`;
+    titleWrap.appendChild(meta);
+
+    const badges = document.createElement("div");
+    badges.style.display = "flex";
+    badges.style.gap = "6px";
+
+    const isCurrent = currentPoll && String(currentPoll.id) === String(poll.id);
+    if (isCurrent) {
+      const b = document.createElement("span");
+      b.className = "badge";
+      b.textContent = "المعروض حالياً";
+      badges.appendChild(b);
+    }
+
+    const closed = isPollClosed(poll);
+    const statusBadge = document.createElement("span");
+    statusBadge.className = closed ? "badge closed" : "badge";
+    statusBadge.textContent = closed ? "مغلق" : "مفتوح";
+    badges.appendChild(statusBadge);
+
+    top.appendChild(titleWrap);
+    top.appendChild(badges);
+    card.appendChild(top);
+
+    const actions = document.createElement("div");
+    actions.className = "poll-admin-actions";
+
+    const setActiveBtn = document.createElement("button");
+    setActiveBtn.type = "button";
+    setActiveBtn.className = "btn btn-primary btn-sm";
+    setActiveBtn.textContent = "⭐ تعيين كسؤال اليوم";
+    setActiveBtn.addEventListener("click", async () => {
+      siteSettings.activePollId = poll.id;
+      await persistSiteSettings();
+      await loadPoll();
+      await renderAdminPollsList();
+    });
+
+    const toggleCloseBtn = document.createElement("button");
+    toggleCloseBtn.type = "button";
+    toggleCloseBtn.className = "btn btn-secondary btn-sm";
+    toggleCloseBtn.textContent = closed ? "🔓 فتح التصويت" : "🔒 إغلاق التصويت";
+    toggleCloseBtn.addEventListener("click", async () => {
+      const nextState = !closed;
+      siteSettings.closedPolls[poll.id] = nextState;
+      await db.from("polls").update({ is_closed: nextState }).eq("id", poll.id);
+      await persistSiteSettings();
+      await loadPoll();
+      await renderAdminPollsList();
+    });
+
+    const editBtn = document.createElement("button");
+    editBtn.type = "button";
+    editBtn.className = "btn btn-secondary btn-sm";
+    editBtn.textContent = "✏️ تعديل";
+    editBtn.addEventListener("click", () => {
+      document.getElementById("editingPollId").value = poll.id;
+      document.getElementById("pollFormTitle").textContent = "✏️ تعديل الاستطلاع";
+      document.getElementById("pollQuestionInput").value = poll.question;
+      document.getElementById("cancelEditPollBtn").style.display = "inline-flex";
+      const builder = document.getElementById("pollOptionsBuilder");
+      builder.innerHTML = "";
+      (opts || []).forEach(o => addOptionRow(o.label, o.id));
+      if (!opts || opts.length < 2) {
+        addOptionRow("");
+        addOptionRow("");
+      }
+      document.getElementById("tabPolls").scrollTop = 0;
+    });
+
+    const resetVotesBtn = document.createElement("button");
+    resetVotesBtn.type = "button";
+    resetVotesBtn.className = "btn btn-secondary btn-sm";
+    resetVotesBtn.textContent = "🧹 تصفير الأصوات";
+    resetVotesBtn.addEventListener("click", () => {
+      showConfirm("تصفير الأصوات", "هل أنت متأكد من حذف جميع الأصوات المسجلة لهذا السؤال؟", async () => {
+        const { error: delErr } = await db.from("votes").delete().eq("poll_id", poll.id);
+        if (delErr) {
+          showToast("تعذر تصفير الأصوات: " + delErr.message);
+        } else {
+          try { localStorage.removeItem("vs_voted_" + poll.id); } catch {}
+          showToast("تم تصفير الأصوات بنجاح");
+          await renderAdminPollsList();
+          await loadPoll();
+        }
+      });
+    });
+
+    const deleteBtn = document.createElement("button");
+    deleteBtn.type = "button";
+    deleteBtn.className = "btn btn-danger btn-sm";
+    deleteBtn.textContent = "🗑️ حذف";
+    deleteBtn.addEventListener("click", () => {
+      showConfirm("حذف الاستطلاع", `سيتم حذف السؤال "${poll.question}" مع خياراته وأصواته نهائياً.`, async () => {
+        await db.from("votes").delete().eq("poll_id", poll.id);
+        await db.from("poll_options").delete().eq("poll_id", poll.id);
+        const { error: delPollErr } = await db.from("polls").delete().eq("id", poll.id);
+        if (delPollErr) {
+          showToast("تعذر حذف الاستطلاع: " + delPollErr.message);
+        } else {
+          if (String(siteSettings.activePollId) === String(poll.id)) {
+            siteSettings.activePollId = null;
+            await persistSiteSettings();
+          }
+          showToast("تم حذف الاستطلاع");
+          await renderAdminPollsList();
+          await loadPoll();
+        }
+      });
+    });
+
+    actions.appendChild(setActiveBtn);
+    actions.appendChild(toggleCloseBtn);
+    actions.appendChild(editBtn);
+    actions.appendChild(resetVotesBtn);
+    actions.appendChild(deleteBtn);
+    card.appendChild(actions);
+    listEl.appendChild(card);
+  }
+}
+
+async function renderAdminCountriesList() {
+  const container = document.getElementById("adminCountriesList");
+  if (!db) {
+    container.innerHTML = "<p class='note'>الاتصال بـ Supabase غير متاح حالياً.</p>";
+    return;
+  }
+  container.innerHTML = "<p class='note'>جاري تحميل الدول...</p>";
+  const { data, error } = await db.from("countries").select("*").order("name_ar", { ascending: true });
+
+  if (error || !data) {
+    container.innerHTML = "<p class='note'>تعذر تحميل جدول الدول من قاعدة البيانات.</p>";
+    return;
+  }
+
+  container.innerHTML = "";
+  data.forEach(c => {
+    const row = document.createElement("div");
+    row.className = "switch-row";
+    const info = document.createElement("div");
+    const strong = document.createElement("strong");
+    strong.textContent = `${c.name_ar || c.code} (${c.code})`;
+    info.appendChild(strong);
+
+    const toggleBtn = document.createElement("button");
+    toggleBtn.type = "button";
+    toggleBtn.className = c.is_active ? "btn btn-success btn-sm" : "btn btn-secondary btn-sm";
+    toggleBtn.textContent = c.is_active ? "مفعّلة ✓" : "معطّلة";
+    toggleBtn.addEventListener("click", async () => {
+      const { error: updErr } = await db
+        .from("countries")
+        .update({ is_active: !c.is_active })
+        .eq("code", c.code);
+      if (updErr) {
+        showToast("تعذر التحديث: " + updErr.message);
+      } else {
+        await renderAdminCountriesList();
+        await loadCountries();
+      }
+    });
+
+    row.appendChild(info);
+    row.appendChild(toggleBtn);
+    container.appendChild(row);
+  });
+}
+
+function setupEventListeners() {
+  document.getElementById("country").addEventListener("change", () => {
+    safeSetStorage("vs_country", document.getElementById("country").value);
+    loadResults();
+  });
+
+  document.getElementById("openAdminBtn").addEventListener("click", openAdminModal);
+  document.getElementById("closeAdminBtn").addEventListener("click", closeAdminModal);
+  document.getElementById("adminLogoutBtn").addEventListener("click", () => {
+    isAdminUnlocked = false;
+    openAdminModal();
+  });
+
+  document.getElementById("adminLoginSubmit").addEventListener("click", handleAdminLogin);
+  document.getElementById("adminPinInput").addEventListener("keydown", e => {
+    if (e.key === "Enter") handleAdminLogin();
+  });
+
+  document.querySelectorAll(".tab-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById(btn.dataset.tab).classList.add("active");
+    });
+  });
+
+  bindColorSync("cfgPrimaryColor", "cfgPrimaryHex");
+  bindColorSync("cfgAccentColor", "cfgAccentHex");
+  bindColorSync("cfgBgColor", "cfgBgHex");
+  bindColorSync("cfgCardColor", "cfgCardHex");
+  bindColorSync("cfgTextColor", "cfgTextHex");
+
+  document.getElementById("saveAppearanceBtn").addEventListener("click", async () => {
+    siteSettings.siteName = document.getElementById("cfgSiteName").value.trim() || "VoteSphere";
+    siteSettings.siteTagline = document.getElementById("cfgSiteTagline").value.trim() || "صوتك جزء من رأي العالم";
+    siteSettings.footerText = document.getElementById("cfgFooterText").value.trim() || "VoteSphere © 2026";
+    siteSettings.primaryColor = document.getElementById("cfgPrimaryColor").value;
+    siteSettings.accentColor = document.getElementById("cfgAccentColor").value;
+    siteSettings.bgColor = document.getElementById("cfgBgColor").value;
+    siteSettings.cardColor = document.getElementById("cfgCardColor").value;
+    siteSettings.textColor = document.getElementById("cfgTextColor").value;
+    siteSettings.radius = document.getElementById("cfgRadius").value;
+    applySiteSettings();
+    await persistSiteSettings();
+  });
+
+  document.getElementById("saveAdsBtn").addEventListener("click", async () => {
+    siteSettings.adEnabled = document.getElementById("cfgAdEnabled").checked;
+    siteSettings.adPosition = document.getElementById("cfgAdPosition").value;
+    siteSettings.adTitle = document.getElementById("cfgAdTitle").value.trim();
+    siteSettings.adText = document.getElementById("cfgAdText").value.trim();
+    siteSettings.adImage = document.getElementById("cfgAdImage").value.trim();
+    siteSettings.adLink = document.getElementById("cfgAdLink").value.trim();
+    siteSettings.adCta = document.getElementById("cfgAdCta").value.trim() || "زيارة الرابط";
+    applySiteSettings();
+    await persistSiteSettings();
+  });
+
+  document.getElementById("saveSocialBtn").addEventListener("click", async () => {
+    siteSettings.socialEnabled = document.getElementById("cfgSocialEnabled").checked;
+    siteSettings.social = {
+      facebook: document.getElementById("socFacebook").value.trim(),
+      twitter: document.getElementById("socTwitter").value.trim(),
+      instagram: document.getElementById("socInstagram").value.trim(),
+      telegram: document.getElementById("socTelegram").value.trim(),
+      youtube: document.getElementById("socYoutube").value.trim(),
+      tiktok: document.getElementById("socTiktok").value.trim(),
+      whatsapp: document.getElementById("socWhatsapp").value.trim(),
+      email: document.getElementById("socEmail").value.trim()
+    };
+    applySiteSettings();
+    await persistSiteSettings();
+  });
+
+  document.getElementById("addOptionFieldBtn").addEventListener("click", () => addOptionRow(""));
+  document.getElementById("savePollBtn").addEventListener("click", savePollFromAdmin);
+  document.getElementById("cancelEditPollBtn").addEventListener("click", resetPollForm);
+  document.getElementById("refreshPollsBtn").addEventListener("click", renderAdminPollsList);
+
+  document.getElementById("addCountryBtn").addEventListener("click", async () => {
+    const code = document.getElementById("newCountryCode").value.trim().toUpperCase();
+    const name = document.getElementById("newCountryName").value.trim();
+    if (!code || !name) {
+      showToast("يرجى إدخال رمز الدولة والاسم");
+      return;
+    }
+    const { error } = await db.from("countries").upsert({ code, name_ar: name, is_active: true });
+    if (error) {
+      showToast("تعذر إضافة الدولة: " + error.message);
+    } else {
+      document.getElementById("newCountryCode").value = "";
+      document.getElementById("newCountryName").value = "";
+      showToast("تمت إضافة الدولة بنجاح");
+      await renderAdminCountriesList();
+      await loadCountries();
+    }
+  });
+
+  document.getElementById("savePinBtn").addEventListener("click", async () => {
+    const newPin = document.getElementById("newAdminPin").value.trim();
+    if (newPin.length < 4) {
+      showToast("يجب أن يكون الرمز 4 أحرف أو أرقام على الأقل");
+      return;
+    }
+    siteSettings.adminPin = newPin;
+    document.getElementById("newAdminPin").value = "";
+    await persistSiteSettings();
+  });
+
+  document.getElementById("copySqlBtn").addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(SQL_SETUP);
+      showToast("تم نسخ كود SQL");
+    } catch {
+      const ta = document.createElement("textarea");
+      ta.value = SQL_SETUP;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      ta.remove();
+      showToast("تم نسخ كود SQL");
+    }
+  });
+
+  document.getElementById("confirmCancelBtn").addEventListener("click", closeConfirm);
+  document.getElementById("confirmOkBtn").addEventListener("click", async () => {
+    const cb = confirmCallback;
+    closeConfirm();
+    if (cb) await cb();
+  });
+}
+
+(async function init() {
+  renderThemePresets();
+  resetPollForm();
+  setupEventListeners();
+  await loadSiteSettings();
+  await loadCountries();
+  await loadPoll();
+})();
+</script>
+</body>
+</html>
